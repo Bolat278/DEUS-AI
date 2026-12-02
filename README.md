@@ -8,7 +8,7 @@
 
 ## ⬇️ Скачать и запустить (для жюри)
 
-1. Скачайте установщик **[DEUS_AI_Setup_v2.0.8.exe](release/DEUS_AI_Setup_v2.0.8.exe)** (раздел *Releases* справа или папка `release/`).
+1. Скачайте установщик **[DEUS_AI_Setup_v2.0.8.exe](https://github.com/Bolat278/DEUS-AI/releases/latest)** (раздел *Releases* справа или папка `release/`).
 2. Установите Python 3.11+ (если не установлен) и зависимости:
    ```bash
    pip install -r desktop/app/requirements.txt
@@ -18,7 +18,7 @@
 
 ### Запуск из исходников (без установщика)
 ```bash
-git clone https://github.com/<ваш-аккаунт>/DEUS-AI.git
+git clone https://github.com/Bolat278/DEUS-AI.git
 cd DEUS-AI/desktop/app
 pip install -r requirements.txt
 python run.py
