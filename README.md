@@ -2,7 +2,7 @@
 
 **DEUS AI** — десктопное приложение для Windows, которое в реальном времени анализирует видео с камеры с помощью нейросети **YOLOv8**, распознаёт людей и подозрительные предметы (телефоны, рюкзаки, бутылки и т. д.), сохраняет события с кадрами и мгновенно рассылает предупреждения в **Telegram** всем, кто подписался через **QR-код**.
 
-> 📊 Презентация проекта: [docs/DEUS-PitchDeck.pdf](docs/DEUS-PitchDeck.pdf)
+> 📊 Презентация проекта: [Google Drive](https://drive.google.com/file/d/1-pEiMS00rZKD0HAtW4a6GNJHJa6NsxjT/view?usp=sharing) · [PDF в репозитории](docs/DEUS-PitchDeck.pdf)
 
 ---
 
