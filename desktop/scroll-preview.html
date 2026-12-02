@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEUS // Intelligent AI Video Monitoring System</title>
+    <!-- Google Fonts for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="app/frontend/style.css">
+</head>
+<body>
+    <!-- Animated Background Canvas -->
+    <canvas id="bg-canvas" class="bg-canvas"></canvas>
+
+    <!-- Floating decorative elements -->
+    <div class="floating-decoration decor-1"></div>
+    <div class="floating-decoration decor-2"></div>
+    <div class="floating-decoration decor-3"></div>
+
+    <div class="app-container">
+        <!-- TOP NAVIGATION & STATUS BANNER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 5L35 12.5V27.5L20 35L5 27.5V12.5L20 5Z" stroke="#ffffff" stroke-width="2" fill="rgba(255, 255, 255, 0.1)"/>
+                        <circle cx="20" cy="20" r="8" stroke="#ffffff" stroke-width="2" fill="rgba(255, 255, 255, 0.2)"/>
+                        <circle cx="20" cy="20" r="3" fill="#ffffff"/>
+                    </svg>
+                </div>
+                <span class="system-logo">DEUS</span>
+                <span class="sub-logo">INTELLIGENT MONITORING CONSOLE</span>
+            </div>
+            
+            <!-- Global Alarm HUD -->
+            <div class="hud-status-wrapper">
+                <span class="hud-label">SYSTEM STATE:</span>
+                <div id="global-status-badge" class="status-badge state-normal">
+                    <span class="pulse-indicator"></span>
+                    <span id="global-status-text">NORMAL</span>
+                </div>
+            </div>
+
+            <div class="system-status-panel">
+                <div class="status-indicator">
+                    <span class="indicator-label">AI MODEL</span>
+                    <span class="indicator-value">YOLOv8N</span>
+                    <span class="indicator-dot status-active"></span>
+                </div>
+                <div class="status-indicator">
+                    <span class="indicator-label">DATABASE</span>
+                    <span class="indicator-value">SQLite</span>
+                    <span class="indicator-dot status-active"></span>
+                </div>
+                <div class="status-indicator">
+                    <span class="indicator-label">NETWORK</span>
+                    <span class="indicator-value">CONNECTED</span>
+                    <span class="indicator-dot status-active"></span>
+                </div>
+                <div class="status-indicator">
+                    <span class="indicator-label">STORAGE</span>
+                    <span id="storage-indicator" class="indicator-value">--</span>
+                    <span class="indicator-dot status-active"></span>
+                </div>
+            </div>
+
+            <div class="time-widget">
+                <span id="current-date">--/--/----</span>
+                <span id="current-time">00:00:00 UTC</span>
+            </div>
+        </header>
+
+        <div style="display:flex;justify-content:flex-end;margin:0 0 16px"><a href="/alerts.html" style="color:#8eefd4;border:1px solid #35584f;padding:12px 18px;border-radius:10px;text-decoration:none;font:600 14px Segoe UI">QR · Оповещения в Telegram →</a></div>
+        <!-- MAIN LAYOUT GRID -->
+        <main class="dashboard-grid">
+            
+            <!-- COLUMN 1: LIVE STREAM & CONTROLS -->
+            <section class="grid-col main-stream-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrapper">
+                        <svg class="panel-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 2L18 6V14L10 18L2 14V6L10 2Z" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                            <circle cx="10" cy="10" r="3" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                        </svg>
+                        <h2>LIVE MONITORING FEED</h2>
+                    </div>
+                    <div class="stream-indicators">
+                        <span id="feed-source-badge" class="badge">WEBCAM (ACTIVE)</span>
+                        <span id="fps-badge" class="badge bg-green">30 FPS</span>
+                    </div>
+                </div>
+                
+                <div class="video-container">
+                    <img id="video-stream" src="/api/video_feed" alt="DEUS Video Stream (Waiting for connection...)">
+                    <div class="screen-corners">
+                        <div class="corner tl"></div>
+                        <div class="corner tr"></div>
+                        <div class="corner bl"></div>
+                        <div class="corner br"></div>
+                    </div>
+                </div>
+
+                <!-- CONTROLS PANEL -->
+                <div class="controls-panel">
+                    <div class="panel-section-title">SYSTEM MANAGEMENT</div>
+                    <div class="control-actions">
+                        <button id="btn-simulate" class="btn btn-danger">
+                            <svg class="btn-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke="currentColor" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                                <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                            </svg>
+                            SIMULATE ALARM EVENT
+                        </button>
+                        <button id="btn-clear" class="btn btn-secondary">
+                            <svg class="btn-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4 4h10v10H4V4z" stroke="currentColor" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                                <path d="M6 6h6M6 9h4M6 12h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                            CLEAR SYSTEM ARCHIVE
+                        </button>
+                    </div>
+
+                    <div class="source-selector">
+                        <label for="video-source-select">Video Feed Source:</label>
+                        <div class="select-wrapper">
+                            <select id="video-source-select">
+                                <option value="webcam">Live Webcam Feed</option>
+                                <option value="file">Local Video File</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="video-path-input-group" class="path-input-group hidden">
+                        <input type="text" id="video-file-path" placeholder="C:/path/to/video.mp4">
+                        <button id="btn-apply-source" class="btn btn-primary">
+                            <svg class="btn-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke="currentColor" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                                <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                            </svg>
+                            Apply Source
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MAP CARD -->
+            <section class="grid-col map-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrapper">
+                        <svg class="panel-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="10" cy="10" r="8" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                            <circle cx="10" cy="10" r="4" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                            <circle cx="10" cy="10" r="1.5" fill="#ffffff"/>
+                        </svg>
+                        <h2>GEOGRAPHICAL SAFETY THREAT MAP</h2>
+                    </div>
+                    <div id="map-recipients-badge" class="badge">ПОДПИСЧИКИ: ЗАГРУЗКА</div>
+                </div>
+                <div class="map-viewport">
+                    <canvas id="tactical-map"></canvas>
+                </div>
+            </section>
+
+            <section style="grid-column:1/-1;padding:14px 20px;border:1px solid #263b48;border-radius:10px;background:#111b28">
+                <span id="device-location-status" role="status" aria-live="polite">Местоположение устройства не определено</span>
+                <button id="btn-device-location" type="button" style="margin-left:14px;padding:10px;border:1px solid #42645c;border-radius:7px;background:#16332d;color:#b5f5e3;cursor:pointer">Определить местоположение</button>
+                <a id="device-map-link" hidden target="_blank" rel="noopener" style="margin-left:14px;color:#9af0d9">Открыть на карте ↗</a>
+                <p style="font:12px Segoe UI;color:#9bacc3;margin:8px 0 0">Координаты этого устройства остаются в окне DEUS. При открытии внешней карты они передаются OpenStreetMap. Местоположение подписчиков не собирается.</p>
+            </section>
+            <!-- STATISTICS CARD -->
+            <section class="grid-col stats-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrapper">
+                        <svg class="panel-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="2" y="4" width="3" height="12" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                            <rect x="8" y="8" width="3" height="8" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                            <rect x="14" y="2" width="3" height="14" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.2)"/>
+                        </svg>
+                        <h2>EVENT STATISTICS (24H)</h2>
+                    </div>
+                    <div class="badge bg-green">LIVE DATA</div>
+                </div>
+                <div class="stats-container">
+                    <div class="stats-summary">
+                        <div class="stat-item">
+                            <span class="stat-label">TOTAL EVENTS</span>
+                            <span id="stat-total" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">CRITICAL</span>
+                            <span id="stat-critical" class="stat-value text-red">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">WARNING</span>
+                            <span id="stat-warning" class="stat-value text-yellow">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">NORMAL</span>
+                            <span id="stat-normal" class="stat-value text-green">0</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="events-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 2: INCIDENT LOGGER & ARCHIVE -->
+            <section class="grid-col logs-card">
+                <div class="panel-header">
+                    <div class="panel-title-wrapper">
+                        <svg class="panel-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2 4h16v12H2V4z" stroke="#ffffff" stroke-width="1.5" fill="rgba(255, 255, 255, 0.1)"/>
+                            <path d="M6 8h8M6 11h6M6 14h4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                        <div class="tab-selectors">
+                            <button id="tab-log" class="tab-btn active">ACTIVE LOG</button>
+                            <button id="tab-archive" class="tab-btn">PHOTO ARCHIVE</button>
+                        </div>
+                    </div>
+                    <div id="event-count-badge" class="badge">0 EVENTS</div>
+                </div>
+
+                <div class="logs-wrapper">
+                    <!-- Dynamic logs (Live feed) -->
+                    <div id="logs-container" class="logs-container" tabindex="0" role="region" aria-label="Список событий"><div class="log-entry" data-event-id="1"><div class="log-header">Событие 1</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="2"><div class="log-header">Событие 2</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="3"><div class="log-header">Событие 3</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="4"><div class="log-header">Событие 4</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="5"><div class="log-header">Событие 5</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="6"><div class="log-header">Событие 6</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="7"><div class="log-header">Событие 7</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="8"><div class="log-header">Событие 8</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="9"><div class="log-header">Событие 9</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="10"><div class="log-header">Событие 10</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="11"><div class="log-header">Событие 11</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="12"><div class="log-header">Событие 12</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="13"><div class="log-header">Событие 13</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="14"><div class="log-header">Событие 14</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="15"><div class="log-header">Событие 15</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="16"><div class="log-header">Событие 16</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="17"><div class="log-header">Событие 17</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="18"><div class="log-header">Событие 18</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="19"><div class="log-header">Событие 19</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="20"><div class="log-header">Событие 20</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="21"><div class="log-header">Событие 21</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="22"><div class="log-header">Событие 22</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="23"><div class="log-header">Событие 23</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="24"><div class="log-header">Событие 24</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="25"><div class="log-header">Событие 25</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="26"><div class="log-header">Событие 26</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="27"><div class="log-header">Событие 27</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="28"><div class="log-header">Событие 28</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="29"><div class="log-header">Событие 29</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="30"><div class="log-header">Событие 30</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="31"><div class="log-header">Событие 31</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="32"><div class="log-header">Событие 32</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="33"><div class="log-header">Событие 33</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="34"><div class="log-header">Событие 34</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="35"><div class="log-header">Событие 35</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="36"><div class="log-header">Событие 36</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="37"><div class="log-header">Событие 37</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="38"><div class="log-header">Событие 38</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="39"><div class="log-header">Событие 39</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div><div class="log-entry" data-event-id="40"><div class="log-header">Событие 40</div><div class="log-content">Проверка прокрутки — без отправки оповещений</div></div></div>
+                    
+                    <!-- Dynamic Photo Archive Grid (Hidden by default) -->
+                    <div id="archive-container" class="archive-grid hidden" tabindex="0" role="region" aria-label="Архив фотографий">
+                        <!-- Grid elements will render here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL FOR DETAILED SNAPSHOT VIEW -->
+    <div id="snapshot-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="modal-header">
+                <h3 id="modal-event-title">Incident Event Details</h3>
+                <span id="modal-severity-badge" class="status-badge">WARNING</span>
+            </div>
+            <div class="modal-body">
+                <div class="modal-image-wrapper">
+                    <img id="modal-snapshot-img" src="" alt="Incident Snapshot">
+                </div>
+                <div class="modal-meta-grid">
+                    <div class="meta-item">
+                        <span class="meta-label">THREAT TYPE</span>
+                        <span id="modal-threat-type" class="meta-value">--</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">RISK LEVEL</span>
+                        <span id="modal-risk-level" class="meta-value">--</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">LOCATION</span>
+                        <span id="modal-location" class="meta-value">--</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">CONFIDENCE</span>
+                        <span id="modal-confidence" class="meta-value">--</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">CAMERA ID</span>
+                        <span id="modal-camera-id" class="meta-value">--</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">TIME</span>
+                        <span id="modal-timestamp" class="meta-value">--</span>
+                    </div>
+                </div>
+
+                <!-- AI RECOMMENDATION & TELEGRAM AUTHORIZATION PANEL -->
+                <div id="safety-alert-module" class="safety-alert-panel hidden" style="border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 1rem; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div class="panel-section-title" style="color: var(--color-critical); font-weight: 700; letter-spacing: 1px;">AI RECOMMENDATION</div>
+                    
+                    <div class="recommendation-box" style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15); padding: 0.75rem; border-radius: 4px; font-size: 0.9rem; line-height: 1.4; color: #fff;">
+                        <span id="recommendation-text">Potential threat detected. Recommended action: send a public safety warning to active QR subscribers of this station.</span>
+                        <div style="margin-top: 0.4rem; font-weight: bold; color: var(--color-warning);">Audience: active QR subscribers</div>
+                    </div>
+                    
+                    <!-- AUTHORIZE BUTTON -->
+                    <button id="btn-authorize-warning" class="btn btn-danger" style="margin-top: 0.5rem; width: 100%; letter-spacing: 1px; font-weight: 700; padding: 0.6rem;">AUTHORIZE WARNING</button>
+                    
+                    <!-- WARNING AUTHORIZED STATUS DETAILS -->
+                    <div id="alert-sent-status" class="alert-status-container hidden" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.15); padding: 0.75rem; border-radius: 4px; margin-top: 0.5rem;">
+                        <div class="status-title" style="color: #ffffff; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">✓ WARNING AUTHORIZED</div>
+                        <div class="status-meta-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.8rem;">
+                            <div class="status-meta-item" style="display: flex; flex-direction: column;">
+                                <span class="meta-label" style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700;">CHANNEL</span>
+                                <span class="meta-value" style="color: #fff; font-weight: 700;">Telegram Messenger</span>
+                            </div>
+                            <div class="status-meta-item" style="display: flex; flex-direction: column;">
+                                <span class="meta-label" style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700;">STATUS</span>
+                                <span class="meta-value text-green status-pulse" style="color: #ffffff; font-weight: 700;">QUEUED</span>
+                            </div>
+                            <div class="status-meta-item" style="display: flex; flex-direction: column;">
+                                <span class="meta-label" style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700;">TIME</span>
+                                <span id="status-time" class="meta-value" style="color: #fff; font-weight: 700;">--</span>
+                            </div>
+                            <div class="status-meta-item" style="display: flex; flex-direction: column;">
+                                <span class="meta-label" style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700;">RADIUS</span>
+                                <span class="meta-value" style="color: #fff; font-weight: 700;">500 m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DYNAMIC OPERATOR INSTRUCTIONS BOX -->
+                    <div id="operator-instructions-card" class="operator-instructions-box hidden" style="border: 1px solid rgba(245, 158, 11, 0.25); background: rgba(245, 158, 11, 0.04); padding: 0.75rem; border-radius: 4px; margin-top: 0.5rem;">
+                        <div class="panel-section-title" style="color: var(--color-warning); font-weight: 700; border-left-color: var(--color-warning); font-size: 0.8rem; margin-bottom: 0.5rem;">OPERATOR INSTRUCTIONS</div>
+                        <ul id="operator-instructions-list" style="margin: 0; padding-left: 1.1rem; list-style-type: decimal; font-size: 0.85rem; line-height: 1.5; color: var(--text-primary); display: flex; flex-direction: column; gap: 0.35rem;">
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    
+</body>
+</html>

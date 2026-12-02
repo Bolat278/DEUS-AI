@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+opencv-python
+ultralytics
+python-multipart
+pywebview
+qrcode
+requests
+geopy
+python-telegram-bot
+Pillow
+pywin32

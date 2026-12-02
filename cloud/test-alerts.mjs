@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {handleAlerts} from './lib/alerts-api.ts';
+const sql=new DatabaseSync(':memory:');sql.exec(readFileSync('drizzle/0000_windy_kat_farrell.sql','utf8'));
+class Query{constructor(text,args=[]){this.text=text;this.args=args}bind(...args){return new Query(this.text,args)}async run(){sql.prepare(this.text).run(...this.args);return {}}async first(){return sql.prepare(this.text).get(...this.args)||null}async all(){return {results:sql.prepare(this.text).all(...this.args)}}}
+const db={prepare:text=>new Query(text),batch:async queries=>{sql.exec('BEGIN');try{for(const q of queries)await q.run();sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}}};
+const env={DB:db,INGEST_KEY:'test-ingest-key',WEBHOOK_SECRET:'test-webhook-key',TELEGRAM_BOT_TOKEN:'fake',STATION_NAME:'Test <Station>'};
+const sent=[];globalThis.fetch=async(url,options)=>{const data=options.body instanceof FormData ? Object.fromEntries(options.body.entries()) : JSON.parse(options.body);sent.push(data);return Response.json({ok:true,result:{message_id:1}})};
+async function request(path,body,headers={}){const jobs=[];const response=await handleAlerts(new Request('https://test.example'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...headers},...(body?{body:JSON.stringify(body)}:{})}),env,{waitUntil:p=>jobs.push(p)});await Promise.all(jobs);return response}
+const hook={'X-Telegram-Bot-Api-Secret-Token':env.WEBHOOK_SECRET},auth={Authorization:'Bearer '+env.INGEST_KEY};
+assert.equal((await request('/api/public')).status,200);
+assert.equal((await request('/api/events',{id:'abcdefgh',severity:'WARNING'})).status,403);
+assert.equal((await request('/api/telegram/webhook',{})).status,403);
+for(const id of [101,102])assert.equal((await request('/api/telegram/webhook',{message:{chat:{id,type:'private'},text:'/start deus_station'}},hook)).status,200);
+assert.equal((await (await request('/api/heartbeat',{},auth)).json()).subscribers,2);
+sent.length=0;
+assert.equal((await request('/api/events',{id:'event_001',severity:'WARNING',labels:'<Person>'},auth)).status,200);
+assert.equal(sent.length,2);assert.ok(sent[0].text.includes('&lt;Person&gt;'));assert.ok(sent[0].text.includes('Test &lt;Station&gt;'));
+await request('/api/events',{id:'event_001',severity:'WARNING'},auth);assert.equal(sent.length,2);
+await request('/api/events',{id:'event_002',severity:'WARNING'},auth);assert.equal(sent.length,2);
+await request('/api/telegram/webhook',{message:{chat:{id:101,type:'private'},text:'/stop'}},hook);
+sent.length=0;await request('/api/events',{id:'event_003',severity:'CRITICAL',labels:'Backpack'},auth);assert.equal(sent.length,1);assert.equal(sent[0].chat_id,'102');
+assert.equal((await (await request('/api/public')).json()).online,true);
+sent.length=0;
+const photo=Buffer.from([255,216,255,224,0,2,255,217]).toString('base64');
+assert.equal((await request('/api/events',{id:'photo_001',severity:'MANUAL',photo,labels:'Person'},auth)).status,200);
+assert.equal(sent.length,1);
+assert.ok(sent[0].photo instanceof Blob);
+assert.equal(sent[0].photo.type,'image/jpeg');
+assert.deepEqual(Buffer.from(await sent[0].photo.arrayBuffer()),Buffer.from(photo,'base64'));
+assert.ok(sent[0].caption.includes('Person'));
+await request('/api/events',{id:'photo_001',severity:'MANUAL',photo},auth);
+assert.equal(sent.length,1);
+assert.equal((await request('/api/events',{id:'photo_bad',severity:'MANUAL',photo:'invalid'},auth)).status,400);
+assert.equal((await request('/api/events',{id:'photo_big',severity:'MANUAL',photo:'A'.repeat(270000)},auth)).status,400);
+sql.close();console.log('Cloud integration OK: webhook authorization, opt-in, fanout, cooldown, escalation, deduplication, unsubscribe, heartbeat. No Telegram messages sent.');

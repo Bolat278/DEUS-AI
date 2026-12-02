@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEUS QR Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #0a0e17;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: #111827;
+            border-radius: 10px;
+            padding: 30px;
+            border: 1px solid #374151;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #3b82f6;
+            margin-bottom: 20px;
+        }
+        
+        .scanner-wrapper {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 2px solid #3b82f6;
+        }
+        
+        #reader {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 6px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid #3b82f6;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .status.success {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+            color: #10b981;
+        }
+        
+        .status.error {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+        
+        .button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 6px;
+            background: #3b82f6;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .button:hover {
+            background: #2563eb;
+        }
+        
+        .manual-input {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .manual-input.active {
+            display: block;
+        }
+        
+        .manual-input input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            background: #1f2937;
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .manual-input input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .info {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 13px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 DEUS QR Scanner</h1>
+        
+        <div class="scanner-wrapper">
+            <div id="reader"></div>
+        </div>
+        
+        <div class="status" id="status">
+            📷 Наведите камеру на QR код
+        </div>
+        
+        <button class="button" id="startBtn" onclick="startScanner()">📷 Запустить сканер</button>
+        <button class="button" onclick="toggleManualInput()" style="margin-top: 10px; background: #374151;">⌨️ Ввести код вручную</button>
+        
+        <div class="manual-input" id="manualInput">
+            <input type="text" id="manualCode" placeholder="Введите QR код">
+            <button class="button" onclick="processManualCode()">✅ Обработать</button>
+        </div>
+        
+        <div class="info">
+            <p>Сканируйте QR код для автоматической регистрации</p>
+            <p>Система определит ваше местоположение</p>
+        </div>
+    </div>
+
+    <script>
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+        const API_BASE_URL = 'http://127.0.0.1:8000'; // Backend API URL
+        
+        function updateStatus(message, type = 'normal') {
+            const statusElement = document.getElementById('status');
+            statusElement.textContent = message;
+            statusElement.className = 'status ' + type;
+        }
+        
+        async function processQRCode(qrData) {
+            if (isScanning) return;
+            isScanning = true;
+            
+            updateStatus('⏳ Обработка...', 'normal');
+            
+            try {
+                let qrId = null;
+                if (qrData.startsWith('DEUS-REG-')) {
+                    qrId = qrData.replace('DEUS-REG-', '');
+                } else {
+                    qrId = qrData;
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/api/qr/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        qr_id: qrId,
+                        user_name: 'DEUS User',
+                        user_phone: 'Auto-detected'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    updateStatus('✅ Успешно зарегистрировано!', 'success');
+                    
+                    if (html5QrcodeScanner) {
+                        html5QrcodeScanner.stop();
+                        isScanning = false;
+                        document.getElementById('startBtn').textContent = '📷 Запустить сканер';
+                    }
+                } else {
+                    updateStatus('❌ Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                updateStatus('❌ Ошибка соединения с сервером', 'error');
+            }
+            
+            isScanning = false;
+        }
+        
+        function startScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.stop();
+                html5QrcodeScanner = null;
+                document.getElementById('startBtn').textContent = '📷 Запустить сканер';
+                updateStatus('📷 Наведите камеру на QR код');
+                return;
+            }
+
+            updateStatus('⏳ Запуск камеры...', 'normal');
+            
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            
+            html5QrcodeScanner.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText) => processQRCode(decodedText),
+                () => {}
+            ).then(() => {
+                updateStatus('📷 Сканер активен', 'success');
+                document.getElementById('startBtn').textContent = '⏹️ Остановить';
+            }).catch((err) => {
+                console.error("Scanner error:", err);
+                updateStatus('❌ Ошибка камеры', 'error');
+            });
+        }
+        
+        function toggleManualInput() {
+            const manualInput = document.getElementById('manualInput');
+            manualInput.classList.toggle('active');
+        }
+        
+        function processManualCode() {
+            const code = document.getElementById('manualCode').value.trim();
+            if (code) processQRCode(code);
+        }
+    </script>
+</body>
+</html>
